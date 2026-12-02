@@ -1,0 +1,149 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  /* Inline SVG motifs (data URIs, no external requests) */
+  /* Songket: diamond lattice + pucuk rebung dots, gold thread */
+  --kl-songket-gold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23dfb03a' stroke-width='1.1' stroke-opacity='.32'%3E%3Cpath d='M22 2 42 22 22 42 2 22Z'/%3E%3Cpath d='M22 12 32 22 22 32 12 22Z'/%3E%3C/g%3E%3Cg fill='%23dfb03a' fill-opacity='.42'%3E%3Cpath d='M22 19 25 22 22 25 19 22Z'/%3E%3Ccircle cx='0' cy='0' r='1.6'/%3E%3Ccircle cx='44' cy='0' r='1.6'/%3E%3Ccircle cx='0' cy='44' r='1.6'/%3E%3Ccircle cx='44' cy='44' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  /* Batik bunga raya (hibiscus) scatter for cream surfaces */
+  --kl-batik-cream: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23d7263d' fill-opacity='.055'%3E%3Cg transform='translate(30 32)'%3E%3Cellipse cx='0' cy='-9' rx='6' ry='9'/%3E%3Cellipse cx='0' cy='-9' rx='6' ry='9' transform='rotate(72)'/%3E%3Cellipse cx='0' cy='-9' rx='6' ry='9' transform='rotate(144)'/%3E%3Cellipse cx='0' cy='-9' rx='6' ry='9' transform='rotate(216)'/%3E%3Cellipse cx='0' cy='-9' rx='6' ry='9' transform='rotate(288)'/%3E%3C/g%3E%3C/g%3E%3Cg fill='%23e08d1c' fill-opacity='.07'%3E%3Cpath d='M90 82 96 88 90 94 84 88Z'/%3E%3Cpath d='M90 70 92 80 90 76 88 80Z'/%3E%3Cpath d='M90 106 92 96 90 100 88 96Z'/%3E%3Cpath d='M72 88 82 86 78 88 82 90Z'/%3E%3Cpath d='M108 88 98 86 102 88 98 90Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23167a45' stroke-opacity='.07' stroke-width='1.4'%3E%3Cpath d='M38 44c8 10 18 14 30 12'/%3E%3Cpath d='M8 96c10-6 20-6 28 2'/%3E%3C/g%3E%3C/svg%3E");
+  /* Batik bunga raya for dark (night) surfaces */
+  --kl-batik-night: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23f5a93f' fill-opacity='.09'%3E%3Cg transform='translate(94 26)'%3E%3Cellipse cx='0' cy='-10' rx='6.5' ry='10'/%3E%3Cellipse cx='0' cy='-10' rx='6.5' ry='10' transform='rotate(72)'/%3E%3Cellipse cx='0' cy='-10' rx='6.5' ry='10' transform='rotate(144)'/%3E%3Cellipse cx='0' cy='-10' rx='6.5' ry='10' transform='rotate(216)'/%3E%3Cellipse cx='0' cy='-10' rx='6.5' ry='10' transform='rotate(288)'/%3E%3C/g%3E%3C/g%3E%3Cg fill='none' stroke='%23dfb03a' stroke-opacity='.16' stroke-width='1.1'%3E%3Cpath d='M30 70 44 84 30 98 16 84Z'/%3E%3Cpath d='M30 77 37 84 30 91 23 84Z'/%3E%3Cpath d='M60 40c10 8 12 22 4 32'/%3E%3C/g%3E%3C/svg%3E");
+  /* Songket band (repeat-x border strip) */
+  --kl-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='10' viewBox='0 0 24 10'%3E%3Crect width='24' height='10' fill='%23101a3a'/%3E%3Cpath d='M0 5 6 0 12 5 6 10Z' fill='%23dfb03a'/%3E%3Cpath d='M12 5 18 0 24 5 18 10Z' fill='%23d7263d'/%3E%3Cpath d='M6 3.4 7.6 5 6 6.6 4.4 5Z' fill='%23101a3a'/%3E%3Cpath d='M18 3.4 19.6 5 18 6.6 16.4 5Z' fill='%23f5a93f'/%3E%3C/svg%3E");
+}
+
+html,
+body {
+  background: #ede2cb;
+  color: #16182a;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kl-shell {
+  background-color: #fbf4e6;
+  background-image: var(--kl-batik-cream);
+  background-size: 180px 180px;
+  box-shadow: 0 0 60px rgba(16, 26, 58, 0.08);
+}
+
+.kl-songket { background-image: var(--kl-songket-gold); background-size: 44px 44px; }
+.kl-batik-night { background-image: var(--kl-batik-night); background-size: 170px 170px; }
+.kl-batik-cream { background-image: var(--kl-batik-cream); background-size: 180px 180px; }
+.kl-band { background-image: var(--kl-band); background-size: 24px 10px; background-repeat: repeat-x; height: 10px; }
+
+/* Night hero: deep blue with a warm stall-light glow + songket lattice */
+.kl-night {
+  background-color: #101a3a;
+  background-image:
+    radial-gradient(120% 80% at 100% 0%, rgba(245, 169, 63, 0.28), transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, rgba(215, 38, 61, 0.22), transparent 60%),
+    var(--kl-songket-gold);
+  background-size: auto, auto, 44px 44px;
+}
+
+/* Bengali script: letter-spacing splits conjuncts, and uppercase does nothing; keep eyebrows readable */
+html[lang="bn"] .uppercase { letter-spacing: 0.01em !important; }
+html[lang="bn"] h1.font-display { line-height: 1.18; }
+
+/* hide number input spinners */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* Tactile, kopitiam-sign button press */
+.kl-press { transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease; }
+.kl-press:active:not(:disabled) { transform: translateY(3px) scale(0.985); box-shadow: 0 1px 0 0 var(--tw-shadow-color, rgba(0,0,0,.2)); }
+
+/* Sending: hibiscus flies along the arc from MY to home */
+@keyframes kl-arc {
+  0% { offset-distance: 0%; opacity: 0; transform: scale(0.6) rotate(0deg); }
+  12% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; transform: scale(1) rotate(360deg); }
+}
+.kl-arc-fly {
+  offset-path: path("M 34 96 C 90 -6, 210 -6, 266 96");
+  offset-rotate: 0deg;
+  animation: kl-arc 1.8s cubic-bezier(.45,.05,.35,1) infinite;
+}
+.kl-arc-fly.kl-delay { animation-delay: 0.9s; animation-fill-mode: backwards; }
+@keyframes kl-dash { to { stroke-dashoffset: -24; } }
+.kl-dash { animation: kl-dash 0.8s linear infinite; }
+
+/* legacy */
+@keyframes kl-fly {
+  0% { transform: translateX(-130%) rotate(-8deg); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateX(130%) rotate(8deg); opacity: 0; }
+}
+.kl-fly { animation: kl-fly 1.4s ease-in-out infinite; }
+
+@keyframes kl-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.kl-pop { animation: kl-pop 0.55s cubic-bezier(.2,.9,.3,1.3) both; }
+
+@keyframes kl-rise {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.kl-rise { animation: kl-rise 0.5s cubic-bezier(.2,.8,.2,1) both; }
+.kl-rise-2 { animation: kl-rise 0.5s 0.12s cubic-bezier(.2,.8,.2,1) both; }
+.kl-rise-3 { animation: kl-rise 0.5s 0.24s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Sampai! burst: petals fly outward from the badge */
+@keyframes kl-petal {
+  0% { transform: rotate(var(--a)) translateY(0) scale(0.2); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: rotate(var(--a)) translateY(var(--d, -92px)) scale(1) rotate(160deg); opacity: 0; }
+}
+.kl-petal {
+  position: absolute; left: 50%; top: 50%;
+  margin: -7px 0 0 -7px; width: 14px; height: 14px;
+  animation: kl-petal 1.25s cubic-bezier(.15,.7,.3,1) both;
+}
+@keyframes kl-spin { to { transform: rotate(360deg); } }
+.kl-spin-slow { animation: kl-spin 18s linear infinite; }
+.kl-spin-slower { animation: kl-spin 40s linear infinite reverse; }
+@keyframes kl-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22,122,69,.35); }
+  50% { box-shadow: 0 0 0 16px rgba(22,122,69,0); }
+}
+.kl-glow { animation: kl-glow 2s ease-out 0.5s infinite; }
+
+@keyframes kl-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+.kl-shake { animation: kl-shake 0.35s ease-in-out; }
+
+@keyframes kl-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.kl-twinkle { animation: kl-twinkle 1.6s ease-in-out infinite; }
+
+@keyframes kl-scan {
+  0%, 100% { top: 8%; }
+  50% { top: 88%; }
+}
+.kl-scanline { animation: kl-scan 1.6s ease-in-out infinite; }
+
+@keyframes kl-bob { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+.kl-bob { animation: kl-bob 3s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-arc-fly, .kl-dash, .kl-petal, .kl-shake, .kl-twinkle, .kl-scanline, .kl-fly, .kl-spin-slow, .kl-spin-slower, .kl-glow, .kl-bob, .kl-rise, .kl-rise-2, .kl-rise-3, .kl-pop { animation: none !important; }
+  .kl-petal { display: none; }
+  .kl-arc-fly { offset-distance: 50%; }
+  .kl-arc-fly.kl-delay { display: none; }
+}
