@@ -52,6 +52,17 @@ function env(name: string): string {
   return v;
 }
 
+/**
+ * Settlement asset. "rusd" (default) = RUSD UDT channels. "ckb" = plain CKB
+ * channels as a stand-in while testnet RUSD is unavailable (the Stable++ faucet
+ * fails with type-script error 26, see nervosnetwork/fiber#1826).
+ * In "ckb" mode 1 RUSD-equivalent is settled as 1 CKB (both 8 decimals,
+ * 1 CKB = 100000000 shannons). DISCLOSED in the demo as a stand-in.
+ */
+export function settlementAsset(): "RUSD" | "CKB" {
+  return (process.env.FIBER_ASSET ?? "rusd").toLowerCase() === "ckb" ? "CKB" : "RUSD";
+}
+
 function rusdTypeScript(): Script {
   return {
     code_hash: env("RUSD_CODE_HASH"),
@@ -143,7 +154,7 @@ export class RpcFiberClient implements FiberClient {
     const r = await rpc<{ invoice_address: string; invoice: { data: { payment_hash: string } } }>("agent", "new_invoice", {
       amount: toHex(BigInt(req.amountBaseUnits)), // RUSD raw units, 8 decimals
       currency: process.env.FIBER_CURRENCY ?? "Fibt", // testnet
-      udt_type_script: rusdTypeScript(),
+      ...(settlementAsset() === "RUSD" ? { udt_type_script: rusdTypeScript() } : {}),
       description: req.description,
       expiry: toHex(req.expirySeconds ?? 600),
       // TODO(fiber): stretch goal — hold invoice for escrowed cash pickup: pass `payment_hash`
@@ -190,12 +201,16 @@ export class RpcFiberClient implements FiberClient {
 
   async listChannels(node?: NodeRole): Promise<ChannelInfo[]> {
     const nodes: NodeRole[] = node ? [node] : ["sender", "hub", "agent"];
-    const rusd = rusdTypeScript();
+    const asset = settlementAsset();
+    const rusd = asset === "RUSD" ? rusdTypeScript() : null;
     const out: ChannelInfo[] = [];
     for (const n of nodes) {
       const r = await rpc<{ channels: RawChannel[] }>(n, "list_channels", {});
       for (const c of r.channels) {
-        const isRusd = c.funding_udt_type_script?.code_hash === rusd.code_hash && c.funding_udt_type_script?.args === rusd.args;
+        const udt = c.funding_udt_type_script;
+        const isRusd = !!rusd && udt?.code_hash === rusd.code_hash && udt?.args === rusd.args;
+        const kind = isRusd ? "RUSD" : udt ? "OTHER" : "CKB";
+        if (kind !== asset) continue;
         out.push({
           channelId: c.channel_id,
           node: n,
@@ -203,7 +218,7 @@ export class RpcFiberClient implements FiberClient {
           // TODO(fiber): map pubkeys -> friendly labels via env/config (or graph_nodes node_name)
           peerLabel: `${c.pubkey.slice(0, 10)}…`,
           peerPubkey: c.pubkey,
-          asset: isRusd ? "RUSD" : "CKB",
+          asset,
           state: typeof c.state === "string" ? c.state : c.state?.state_name ?? "Unknown",
           localBalance: baseUnitsToRusd(hexToBig(c.local_balance)),
           remoteBalance: baseUnitsToRusd(hexToBig(c.remote_balance)),
@@ -212,7 +227,7 @@ export class RpcFiberClient implements FiberClient {
         });
       }
     }
-    return out.filter((c) => c.asset === "RUSD");
+    return out;
   }
 }
 
