@@ -95,7 +95,7 @@ export const PRICING = {
   flatFeeMyr: 3.0,
   fxSpreadPct: 0.5,
   fiberFeePpmPerHop: 1000,
-  fiberHopsBudget: 2,
+  fiberHopsBudget: 1,
   minSendMyr: 20,
   maxSendMyr: 5000,
 };

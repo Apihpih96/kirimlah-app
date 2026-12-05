@@ -83,7 +83,7 @@ export default function Welcome() {
         >
           <Field label={t("phoneLabel")}>
             <div className="flex gap-2">
-              <span className={`${inputCls} grid w-24 shrink-0 place-items-center`}>🇲🇾 +60</span>
+              <span className={`grid w-24 shrink-0 min-h-[56px] rounded-2xl border-2 border-night/10 bg-white text-lg font-semibold place-items-center`}>🇲🇾 +60</span>
               <input
                 className={inputCls}
                 inputMode="tel"
