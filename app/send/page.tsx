@@ -227,7 +227,7 @@ function SendInner() {
         {quote && (
           <Card className="space-y-2.5 text-base">
             <Row label={t("rate")} value={`RM1 = ${quote.rateMyrToLocal.toFixed(quote.currency === "IDR" ? 0 : 2)} ${quote.currency}`} />
-            <Row label={t("fee")} value={fmtMyr(quote.feeMyr)} sub={`RM${quote.serviceFeeMyr.toFixed(2)} + network RM${quote.networkFeeMyr.toFixed(2)}`} />
+            <Row label={t("fee")} value={fmtMyr(quote.feeMyr)} sub={t("feeSplit", { service: quote.serviceFeeMyr.toFixed(2), network: quote.networkFeeMyr.toFixed(2) })} />
             <div className="border-t-2 border-dashed border-night/10 pt-2.5">
               <Row label={t("total")} value={fmtMyr(quote.totalMyr)} strong />
             </div>

@@ -31,18 +31,23 @@ export function PinSheet({
     }
   }, [open]);
 
+  const onSuccessRef = useRef(onSuccess);
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
+
   useEffect(() => {
     if (pin.length !== 4 || submitted.current) return;
     if (pin === user?.pin) {
       submitted.current = true;
-      onSuccess();
+      onSuccessRef.current();
       return;
     }
     setError(true);
     setShake((n) => n + 1);
     const h = setTimeout(() => setPin(""), 350);
     return () => clearTimeout(h);
-  }, [pin, user?.pin, onSuccess]);
+  }, [pin, user?.pin]);
 
   const press = useCallback(
     (d: string) => {

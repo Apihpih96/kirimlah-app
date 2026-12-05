@@ -39,8 +39,9 @@ function TransferInner() {
     const tick = async () => {
       try {
         const res = await fetch(`/api/payments/${trHash}`, { cache: "no-store" });
+        if (!res.ok) return;
         const p = (await res.json()) as PaymentResult;
-        if (cancelled) return;
+        if (cancelled || !p?.status) return;
         setStage(p.status === "Created" ? 1 : p.status === "Inflight" ? 2 : 3);
         if (p.status === "Success") updateTransfer(trId, { status: "arrived", arrivedAt: Date.now() });
         else if (p.status === "Failed") updateTransfer(trId, { status: "failed" });

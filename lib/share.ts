@@ -39,7 +39,8 @@ export function encodeReceipt(r: PublicReceipt): string {
 export function decodeReceipt(id: string): PublicReceipt | null {
   try {
     const r = JSON.parse(fromB64Url(decodeURIComponent(id))) as PublicReceipt;
-    if (typeof r.a !== "number" || typeof r.r !== "number" || !r.c || !r.n) return null;
+    if (!Number.isFinite(r.a) || !Number.isFinite(r.r) || r.a <= 0 || r.r < 0 || !r.c || typeof r.n !== "string" || !r.n) return null;
+    if ([r.s, r.n, r.m, r.h].some((v) => typeof v === "string" && v.length > 40)) return null;
     return r;
   } catch {
     return null;
