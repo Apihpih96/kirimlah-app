@@ -10,6 +10,12 @@ The quote screen shows the all-in cost next to the corridor average. MY→Bangla
 
 > ⚠️ Prototype. **No real money moves, and no blockchain calls are made by default.** FX rates are hard-coded mocks.
 
+**Try it**
+
+- Live demo (mock mode, works on any phone): https://kirimlah-app.vercel.app
+- Video, including real Fiber testnet payments on my own 3 nodes: https://youtube.com/shorts/v9zcH91hi4c
+- Health check: https://kirimlah-app.vercel.app/api/health
+
 ---
 
 ## Screens
