@@ -5,6 +5,7 @@ import type { Lang, Recipient, TopUp, Transfer, User } from "@/lib/types";
 import { translate, type DictKey } from "@/lib/i18n";
 import { DEMO, CORRIDORS, type CountryCode } from "@/lib/config";
 import { round2 } from "@/lib/money";
+import { hashPin } from "@/lib/pin";
 
 /**
  * Prototype state lives in localStorage (one device = one user).
@@ -58,7 +59,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) setState({ ...EMPTY, ...(JSON.parse(raw) as Partial<AppState>) });
+      if (raw) {
+        const saved = { ...EMPTY, ...(JSON.parse(raw) as Partial<AppState>) };
+        const legacyPin = saved.user?.pin;
+        if (saved.user && legacyPin) {
+          // Migrate older builds that kept the PIN in plain text: hash it, drop the original.
+          const { pin: _drop, ...rest } = saved.user;
+          void _drop;
+          saved.user = { ...rest, pinHash: "", pinSalt: "" };
+          hashPin(legacyPin).then(({ pinHash, pinSalt }) =>
+            setState((s) => (s.user ? { ...s, user: { ...s.user, pinHash, pinSalt } } : s)),
+          );
+        }
+        setState(saved);
+      }
     } catch {
       /* corrupted storage -> start fresh */
     }

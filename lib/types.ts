@@ -7,7 +7,10 @@ export interface User {
   phone: string;
   homeCountry: CountryCode;
   lang: Lang;
-  pin: string; // demo only: stored in localStorage in plain text. NEVER do this in production.
+  pinHash: string; // PBKDF2-SHA256 of the 4-digit PIN (lib/pin.ts); the PIN itself is never stored
+  pinSalt: string; // random per-user salt, hex
+  /** @deprecated plain-text PIN from older prototype builds; migrated to pinHash on load, then removed. */
+  pin?: string;
   customerCode: string; // shown to agents at top-up
   createdAt: number;
 }

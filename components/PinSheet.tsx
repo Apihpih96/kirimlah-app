@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "./StoreProvider";
 import { SongketBand } from "./motifs";
+import { verifyPin } from "@/lib/pin";
 
 export function PinSheet({
   open,
@@ -38,16 +39,26 @@ export function PinSheet({
 
   useEffect(() => {
     if (pin.length !== 4 || submitted.current) return;
-    if (pin === user?.pin) {
-      submitted.current = true;
-      onSuccessRef.current();
-      return;
-    }
-    setError(true);
-    setShake((n) => n + 1);
-    const h = setTimeout(() => setPin(""), 350);
-    return () => clearTimeout(h);
-  }, [pin, user?.pin]);
+    let cancelled = false;
+    let h: ReturnType<typeof setTimeout> | undefined;
+    const hash = user?.pinHash;
+    const salt = user?.pinSalt;
+    (hash && salt ? verifyPin(pin, hash, salt) : Promise.resolve(false)).then((ok) => {
+      if (cancelled || submitted.current) return;
+      if (ok) {
+        submitted.current = true;
+        onSuccessRef.current();
+        return;
+      }
+      setError(true);
+      setShake((n) => n + 1);
+      h = setTimeout(() => setPin(""), 350);
+    });
+    return () => {
+      cancelled = true;
+      if (h) clearTimeout(h);
+    };
+  }, [pin, user?.pinHash, user?.pinSalt]);
 
   const press = useCallback(
     (d: string) => {

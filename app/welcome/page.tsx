@@ -8,6 +8,7 @@ import { CORRIDORS, DEMO, type CountryCode } from "@/lib/config";
 import { LANGS } from "@/lib/i18n";
 import { IconBolt, IconGlobe, IconWallet } from "@/components/icons";
 import { Hibiscus, SongketStar } from "@/components/motifs";
+import { hashPin } from "@/lib/pin";
 
 type Step = "intro" | "phone" | "otp" | "profile";
 
@@ -25,8 +26,13 @@ export default function Welcome() {
   const phoneDigits = phone.replace(/\D/g, "").replace(/^0/, "");
   const phoneOk = /^1\d{8,9}$/.test(phoneDigits);
 
-  function finish() {
-    signUp({ name: name.trim(), phone: `+60${phoneDigits}`, homeCountry: country, lang, pin });
+  const [saving, setSaving] = useState(false);
+
+  async function finish() {
+    if (saving) return;
+    setSaving(true);
+    const { pinHash, pinSalt } = await hashPin(pin);
+    signUp({ name: name.trim(), phone: `+60${phoneDigits}`, homeCountry: country, lang, pinHash, pinSalt });
     router.replace("/home");
   }
 
@@ -191,7 +197,7 @@ export default function Welcome() {
           </Field>
 
           <div className="mt-auto pt-2">
-            <Button type="submit" disabled={!name.trim() || pin.length !== 4}>{t("continue")}</Button>
+            <Button type="submit" disabled={saving || !name.trim() || pin.length !== 4}>{t("continue")}</Button>
           </div>
         </form>
       )}
