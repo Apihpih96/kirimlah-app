@@ -85,7 +85,7 @@ export interface ChannelInfo {
   nodeLabel: string;
   peerLabel: string;
   peerPubkey: string;
-  asset: "RUSD" | "CKB";
+  asset: "RUSD" | "cWBTC" | "CKB";
   state: string;
   /** human RUSD amounts */
   localBalance: string;

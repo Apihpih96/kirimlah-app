@@ -53,17 +53,39 @@ function env(name: string): string {
 }
 
 /**
- * Settlement asset. "rusd" (default) = RUSD UDT channels. "ckb" = plain CKB
- * channels as a stand-in while testnet RUSD is unavailable (the Stable++ faucet
- * fails with type-script error 26, see nervosnetwork/fiber#1826).
- * In "ckb" mode 1 RUSD-equivalent is settled as 1 CKB (both 8 decimals,
- * 1 CKB = 100000000 shannons). DISCLOSED in the demo as a stand-in.
+ * Settlement asset (FIBER_ASSET):
+ * - "rusd" (default): RUSD UDT channels (RUSD_CODE_HASH / RUSD_ARGS).
+ * - "cwbtc": testnet cWBTC UDT channels, the UDT Fiber's v0.10.1 docs use since
+ *   2026-12-07 (https://www.fiber.world/docs/quick-start/transfer-stablecoin).
+ *   Stand-in for RUSD while the Stable++ faucet fails (nervosnetwork/fiber#1826):
+ *   1 RUSD-equivalent is settled as 1 cWBTC (both 8 decimals). DISCLOSED in the demo.
+ * - "ckb": plain CKB channels, 1 RUSD-equivalent = 1 CKB. Older stand-in.
  */
-export function settlementAsset(): "RUSD" | "CKB" {
-  return (process.env.FIBER_ASSET ?? "rusd").toLowerCase() === "ckb" ? "CKB" : "RUSD";
+export type SettlementAsset = "RUSD" | "cWBTC" | "CKB";
+
+export function settlementAsset(): SettlementAsset {
+  const a = (process.env.FIBER_ASSET ?? "rusd").toLowerCase();
+  return a === "ckb" ? "CKB" : a === "cwbtc" ? "cWBTC" : "RUSD";
 }
 
-function rusdTypeScript(): Script {
+/** Public testnet cWBTC type script (faucet https://faucet-cwbtc.ckb.dev, 8 decimals). */
+const CWBTC_TESTNET: Script = {
+  code_hash: "0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb",
+  hash_type: "type",
+  args: "0x9a1086531ed6dc69e0bd44cef5278e03faf3015b31aff60b08fb87663ce8507100000000",
+};
+
+/** UDT type script for the settlement asset, or null for plain CKB. */
+function udtTypeScript(): Script | null {
+  const asset = settlementAsset();
+  if (asset === "CKB") return null;
+  if (asset === "cWBTC") {
+    return {
+      code_hash: process.env.CWBTC_CODE_HASH ?? CWBTC_TESTNET.code_hash,
+      hash_type: CWBTC_TESTNET.hash_type,
+      args: process.env.CWBTC_ARGS ?? CWBTC_TESTNET.args,
+    };
+  }
   return {
     code_hash: env("RUSD_CODE_HASH"),
     hash_type: (process.env.RUSD_HASH_TYPE ?? "type") as Script["hash_type"],
@@ -152,9 +174,9 @@ export class RpcFiberClient implements FiberClient {
   async createInvoice(req: CreateInvoiceRequest): Promise<Invoice> {
     // fnn: new_invoice { amount, currency, udt_type_script, description, expiry } -> { invoice_address, invoice }
     const r = await rpc<{ invoice_address: string; invoice: { data: { payment_hash: string } } }>("agent", "new_invoice", {
-      amount: toHex(BigInt(req.amountBaseUnits)), // RUSD raw units, 8 decimals
+      amount: toHex(BigInt(req.amountBaseUnits)), // UDT raw units (RUSD / cWBTC both 8 decimals) or shannons
       currency: process.env.FIBER_CURRENCY ?? "Fibt", // testnet
-      ...(settlementAsset() === "RUSD" ? { udt_type_script: rusdTypeScript() } : {}),
+      ...(udtTypeScript() ? { udt_type_script: udtTypeScript() } : {}),
       description: req.description,
       expiry: toHex(req.expirySeconds ?? 600),
       // TODO(fiber): stretch goal — hold invoice for escrowed cash pickup: pass `payment_hash`
@@ -202,14 +224,14 @@ export class RpcFiberClient implements FiberClient {
   async listChannels(node?: NodeRole): Promise<ChannelInfo[]> {
     const nodes: NodeRole[] = node ? [node] : ["sender", "hub", "agent"];
     const asset = settlementAsset();
-    const rusd = asset === "RUSD" ? rusdTypeScript() : null;
+    const udtScript = udtTypeScript();
     const out: ChannelInfo[] = [];
     for (const n of nodes) {
       const r = await rpc<{ channels: RawChannel[] }>(n, "list_channels", {});
       for (const c of r.channels) {
         const udt = c.funding_udt_type_script;
-        const isRusd = !!rusd && udt?.code_hash === rusd.code_hash && udt?.args === rusd.args;
-        const kind = isRusd ? "RUSD" : udt ? "OTHER" : "CKB";
+        const matches = !!udtScript && udt?.code_hash === udtScript.code_hash && udt?.args === udtScript.args;
+        const kind = matches ? asset : udt ? "OTHER" : "CKB";
         if (kind !== asset) continue;
         out.push({
           channelId: c.channel_id,
