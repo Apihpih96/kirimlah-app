@@ -6,6 +6,6 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const mode = getFiber().mode;
-  const asset = mode === "rpc" ? settlementAsset() : "RUSD (mock)";
+  const asset = mode === "rpc" ? settlementAsset() : "cWBTC (mock)";
   return NextResponse.json({ ok: true, fiberMode: mode, settlementAsset: asset });
 }

@@ -4,7 +4,7 @@
 
 - The worker **pays ringgit** (cash at a neighbourhood agent, or DuitNow).
 - The family **receives local currency** in their mobile wallet: **BDT → bKash** (hero corridor), IDR → DANA, NPR → eSewa.
-- Under the hood, the two agents settle with each other over **Fiber Network** (CKB's payment-channel network) using a USD stablecoin (**RUSD on testnet**, 8 decimals). Users never see crypto. Fiber is just the rail between the agents.
+- Under the hood, the two agents settle with each other over **Fiber Network** (CKB's payment-channel network) using a USD stablecoin (**RUSD** in production; on testnet the demo settles in **cWBTC**, the UDT Fiber's v0.10.1 docs use, 1:1 stand-in, 8 decimals, because the RUSD faucet is broken, see nervosnetwork/fiber#1826). Users never see crypto. Fiber is just the rail between the agents.
 
 The quote screen shows the all-in cost next to the corridor average. MY→Bangladesh averages **7.51%** in the World Bank's *Remittance Prices Worldwide*, Q3 2025 ([source](https://remittanceprices.worldbank.org/corridor/Malaysia/Bangladesh)). The other corridor averages are MY→Indonesia 4.80% and MY→Nepal 2.76%.
 
@@ -65,7 +65,7 @@ Next.js route handlers (server)  app/api/{quote,transfers,payments/[hash],channe
    └── RpcFiberClient   (lib/fiber-rpc.ts)    ← FIBER_MODE=rpc
            │ JSON-RPC 2.0 (+ optional Biscuit bearer token)
            ▼
- [sender: MY top-up agent fnn :8227] ──RUSD──▶ [hub: KirimLah LSP fnn :8237] ──RUSD──▶ [agent: BD cash-out fnn :8247]
+ [sender: MY top-up agent fnn :8227] ──cWBTC (RUSD)──▶ [hub: KirimLah LSP fnn :8237] ──cWBTC (RUSD)──▶ [agent: BD cash-out fnn :8247]
 ```
 
 ### `lib/fiber.ts` interface → Fiber JSON-RPC (fnn v0.10.1)
@@ -73,14 +73,14 @@ Next.js route handlers (server)  app/api/{quote,transfers,payments/[hash],channe
 | Interface | Node | Fiber RPC |
 |---|---|---|
 | `getQuote({amountMyr, country})` | agent + sender | `new_invoice`, then `send_payment { invoice, dry_run: true }` for the real routing fee |
-| `createInvoice({amountBaseUnits, description, expirySeconds})` | cash-out agent | `new_invoice { amount, currency: "Fibt", udt_type_script: RUSD, description, expiry }` |
+| `createInvoice({amountBaseUnits, description, expirySeconds})` | cash-out agent | `new_invoice { amount, currency: "Fibt", udt_type_script: cWBTC or RUSD, description, expiry }` |
 | `sendPayment({invoice, maxFeeBaseUnits, dryRun})` | top-up agent | `parse_invoice { invoice }`, then `send_payment { invoice, max_fee_amount, dry_run }` (async: `Created`/`Inflight`) |
 | `getPaymentStatus(hash)` | top-up agent (+ cash-out) | `get_payment { payment_hash }` until `Success`/`Failed`, cross-checked with `get_invoice { payment_hash }` == `Paid` |
-| `listChannels(node?)` | any | `list_channels {}`. RUSD `local_balance`/`remote_balance` = agent float |
+| `listChannels(node?)` | any | `list_channels {}`. UDT `local_balance`/`remote_balance` = agent float |
 
 Every mock function carries a `TODO(fiber)` comment naming the RPC it replaces. Pricing math is shared (`lib/quote-math.ts`), so the mock and real backends price the same way. The real one only swaps in the `dry_run` fee.
 
-Gotchas already handled in code: RUSD amounts are **raw base units (8 decimals)** and are sent as **hex strings** (`0x…`). Testnet invoice currency is `Fibt`. `send_payment` is async, so the client polls.
+Gotchas already handled in code: UDT amounts (cWBTC and RUSD) are **raw base units (8 decimals)** and are sent as **hex strings** (`0x…`). Testnet invoice currency is `Fibt`. `send_payment` is async, so the client polls.
 
 ---
 
@@ -105,8 +105,8 @@ The mock backend is **stateless**: the mock payment hash encodes its creation ti
 
 ## Swapping the mock for real Fiber
 
-1. **Run three `fnn` v0.10.1 nodes on testnet**: MY top-up agent, KirimLah hub, BD cash-out agent. Fund them with CKB and RUSD. Open RUSD channels sender→hub and hub→agent, and wait for `ChannelReady`. Keep RPC on `127.0.0.1`. (Full checklist is in the project's Fiber research notes. Key points: ~300+ CKB per node, a RUSD channel reserves 181 CKB per side, and the hub opens the channel toward the cash-out agent so it has outbound liquidity.)
-2. Smoke-test by hand: agent `new_invoice` 1 RUSD → sender `send_payment` → `get_payment` = `Success`.
+1. **Run three `fnn` v0.10.1 nodes on testnet**: MY top-up agent, KirimLah hub, BD cash-out agent. Fund them with CKB and cWBTC (faucet: https://faucet-cwbtc.ckb.dev). Add cWBTC to each node's `udt_whitelist`. Open cWBTC channels sender→hub and hub→agent, and wait for `ChannelReady`. Keep RPC on `127.0.0.1`. (Full checklist is in the project's Fiber research notes. Key points: ~300+ CKB per node, a UDT channel reserves about 185 CKB per side, and the hub opens the channel toward the cash-out agent so it has outbound liquidity.)
+2. Smoke-test by hand: agent `new_invoice` 1 cWBTC → sender `send_payment` → `get_payment` = `Success`.
 3. Configure env (copy `.env.example` → `.env.local`):
 
 ```bash
@@ -118,7 +118,13 @@ FIBER_AGENT_RPC=http://127.0.0.1:8247    # BD cash-out agent
 FIBER_SENDER_TOKEN=
 FIBER_HUB_TOKEN=
 FIBER_AGENT_TOKEN=
-# RUSD type script — fiber v0.10.1 config/testnet/config.yml (udt_whitelist)
+# Settlement asset: cwbtc (tested 14 Dec 2026), rusd (default), or ckb
+FIBER_ASSET=cwbtc
+# UDT type script. Env names say RUSD for history; put cWBTC values here when FIBER_ASSET=cwbtc:
+#   RUSD_CODE_HASH=0x25c29dc317811a6f6f3985a7a9ebc4838bd388d19d0feeecf0bcd60f6c0975bb
+#   RUSD_ARGS=0x9a1086531ed6dc69e0bd44cef5278e03faf3015b31aff60b08fb87663ce8507100000000
+#   cell dep: tx 0xbf6fb538763efec2a70a6a3dcb7242787087e1030c4e7d86585bc63a9d337f5f index 0
+# Real RUSD (fiber v0.10.1 config/testnet/config.yml udt_whitelist):
 RUSD_CODE_HASH=0x1142755a044bf2ee358cba9f2da187ce928c91cd4dc8692ded0337efa677d21a
 RUSD_HASH_TYPE=type
 RUSD_ARGS=0x878fcc6f1f08d48e87bb1c3b3d5083f23f8a39c5d5c764f253b55b998526439b

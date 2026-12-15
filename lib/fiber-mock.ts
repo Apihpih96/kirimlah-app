@@ -122,7 +122,7 @@ function ch(node: NodeRole, peerLabel: string, local: string, remote: string): C
     nodeLabel: NODE_LABELS[node],
     peerLabel,
     peerPubkey: "02" + randomHex(32),
-    asset: "RUSD",
+    asset: "cWBTC",
     state: "ChannelReady",
     localBalance: local,
     remoteBalance: remote,
